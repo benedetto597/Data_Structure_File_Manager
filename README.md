@@ -1,102 +1,185 @@
-<div align="center">
+# Data Structure File Manager
 
-<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/CEUTEC_HONDURAS.png/1200px-CEUTEC_HONDURAS.png" style="width:250px"> </img>
+![Python](https://img.shields.io/badge/python-3.6%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<!-- Encabezado -->
-### Estructura de datos II
-#### Mayo 2022
-#### Autor 
+A Python CLI utility that manages line-delimited plain-text records using a custom singly linked list instead of Python's built-in list. It parses records from `data/Proyecto1.txt`, classifies each value's type with regular expressions, renders tabular views via `tabulate`, and tracks index changes across insertions and deletions in `data/Availables.txt`.
 
-| Nombre | Correo |
-|:-------:|:-----:|
-| NOMBRE | [Ceutec](mailto:example@email.com) |
+> University coursework — CEUTEC, Data Structures II (May 2022).
 
-</div>
+## Overview
 
-_____
-_____
-### Desarrollo del Proyecto
-* Crear un programa en el lenguaje de programación de su preferencia que pueda realizar las siguientes operaciones:
-    1. Leer registros de un archivo de datos.
-    2. Escribir registros en un archivo de datos.
-    3. Eliminar registros de un archivo de datos.
-    4. Manejar la lista de disponibles.
-    5. Compactar espacio no utilizado en el archivo de datos.
-    6. Manejar un índice primario.
+This project was built to practice applying custom data structures to flat-file record management. Rather than loading rows into standard Python lists, every record in `data/Proyecto1.txt` is stored as a node in a custom `LinkedList` abstraction wrapped by a `Content` manager, with dedicated `Read`, `Write`, and `Menu` classes separating file I/O from console interaction.
 
-* Consideraciones
-  * El archivo de datos en cuestión será un archivo plano, de texto (.TXT) llamado Proyecto1.txt
-  * Cada registro será representado mediante una fila
-  * Todas las filas tendrán una cantidad fija de caracteres
-  * Algunos tipos de campos que pueden utilizarse son: 
-    * campo numérico (a)
-    * campo alfanumérico (b) 
-    * campo numérico con decimales (c)
-    * campo fecha (d)
-  * Usar Tabulate para imprimir de forma matricial los datos
+The original coursework specification covered fixed-length plain-text records with reading, writing, positional deletion, an available-space list, file compaction, and primary indexing. The implemented version (`v0.8`) delivers interactive record browsing, detail lookup by index, appending, positional insertion, positional deletion, regex-based type detection, and post-mutation index tracking (`data/Availables.txt`); slot-reuse compaction and a separate primary-index file remain unimplemented placeholders (`deleted` and `freeSpace` attributes on `Content`).
 
-1. Leer
-  * Debe ser posible navegar a través de los diferentes campos / registros.
-  * El programa debe permitir que se lea y se vea el detalle de un registro específico seleccionado por el usuario. Es decir ver solamente el detalle de un registro que se busque basado en algún campo. Esta consulta debe realizarse a través del índice.
-  * Al hacer la primera lectura del archivo deberá determinar cuántos registros hay, cuántos han sido eliminados (si hay eliminados), y con cuánto espacio se cuenta para ingresar nuevos registros (ver lista de disponibles).
+## Features
 
-2. Escribir
-  * Los datos numéricos y de fecha deberán ingresarse en un formato reconocido por el usuario, pero deberán adecuarse al formato del archivo antes de ser grabados.
-  * Antes de grabar un registro deberá determinar (basándose en la lista de disponibles) si es posible guardar el registro en un espacio dejado por algún registro. Si no encuentra ningún espacio deberá grabar el registro al final del archivo, si lo encuentra deberá grabarlo y registrar los datos utilizando el formato correcto de cada registro.
-  * Al momento de grabar un registro además de los campos, debe grabarse el número de registro (campo longitud al inicio del registro) y también modificar la lista de disponibles si se viera afectada
-  * Una vez que el registro se almacene debe actualizarse la lista de disponibles y el archivo de índices.
+- **Custom singly linked list (`LinkedList`)**: Supports tail append, insertion at an arbitrary 0-based position, deletion by value or position, and traversal (`getFirst`, `getLast`, `getInPosition`).
+- **Plain-text file I/O (`Read`, `Write`)**: Validates `.txt` file extensions, loads newline-delimited records into memory, and writes updated record lists back to disk.
+- **Regex-based field type classification**: Automatically labels each record as `Int Number`, `Float Number`, `String`, `Alphanumeric`, `Date` (`YYYY-MM-DD`), or `Other` using Python's built-in `re` module, alongside its character length.
+- **Tabular console UI (`Menu`, `tabulate`)**: Prints all records, single-record details by index, and index-change tables in PostgreSQL-style (`psql`) ASCII grids.
+- **Post-mutation index tracking**: After adding, inserting, or deleting a record, diffs the reloaded record list against the previous state, populates `Content.availables` with `(Index, Last Index, Value)`, and persists the values to `data/Availables.txt`.
 
-3. Eliminar 
-  * Eliminar por posision
-  * Al eliminar un registro deberá crear un nuevo registro en la lista de disponibles e indicando la cantidad de bytes disponibles.
-  * Al eliminar un registro deberá eliminar el registro correspondiente del archivo de índices.
-  * El espacio en el registro deberá ser sustituido por algún carácter que permita identificar que todo el registro se encuentra borrado. 
+## Architecture
 
-_____
+```mermaid
+classDiagram
+    class Node {
+        +int index
+        +object record
+        +Node next
+    }
 
-### Documento del proyecto 
-    1. Planteamiento del problema 
-       1. Definición del problema
-          1. Lectura y escritura de datos controlada con estructuras de datos conocidas en archivos de texto plano.
-       2. Resolucion del problema 
-          1. Abstraer el concepto de lista enlazada tipo cola con la opcion de añadir en una posicion especifica
-          2. Abstraer lo obtenido de los archivos como el objeto **Contenido** y el contenido puede ser normalizado en una lista de **Registros**
-          3. Crear funciones de lectura y escritura de archivos como clases independientes
-          4. Gestionar el contenido del archivo mediante listas enlazadas, para separar los registros totales, de lo disponible y lo eliminado
-          5. Construir el archivo de indices para gestionar la ultima version del archivo de registros
-    2. Descripción del archivo de datos
-       1. main.py --> archivo principal del programa
-       2. src --> Carpeta con las funciones necesarias para resolver el problema planteado
-       3. data --> Carpeta con los archivos de texto plano necesarios para resolver el problema
-    3. Lenguaje de programación y requerimientos para ejecución 
-       1. Lenguaje de programación: Python
-       2. Requerimientos para la ejecución: 
-          1. Python > 3.6
-            * [Descargar Python](https://www.python.org/downloads/release/python-3104/)
-          2. Pip (gestor de paquetes de python)
-            * [Descargar pip.py](https://bootstrap.pypa.io/get-pip.py)
-            * Luego ejecutar en una terminal el siguiente comandos (en la ubicacion del archivo)
-              ```py
-              python get-pip.py
-              ```
-          3. Tabulate (Print tables)
-            * Ejecutar el siguiente comando en una terminal:
-              ```py
-              pip install tabulate
-              ```
-          4. Regex (Regular expressions)
-            * Ejecutar el siguiente comando en una terminal:
-              ```py
-              pip install regex
-              ```
-    4. Guía de instalación
-       1. Instalar python
-       2. Instalar pip 
-       3. Instalar tabulate
-       4. Instalar regex
-    5. Comandos de ejecución
-      1. Abrir una terminal en la ubicacion de **main.py** y ejecutar el comando:
-        ```py
-        python main.py
-        ```
-      2. Seleccionar una de las opciones desplegadas por el menu de opciones
+    class LinkedList {
+        +Node first
+        +add(index, record)
+        +addInPosition(record, position)
+        +delete(record)
+        +deleteInPosition(position)
+        +getFirst()
+        +getLast()
+        +getInPosition(position)
+    }
+
+    class Record {
+        +str value
+        +bool avaible
+        +str type
+        +int len
+    }
+
+    class Availables {
+        +int currIndex
+        +str value
+        +int lastIndex
+    }
+
+    class Content {
+        +LinkedList records
+        +LinkedList availables
+        +LinkedList deleted
+        +freeSpace
+        +addRecord(index, value)
+        +addRecordInPosition(index, value)
+        +deleteRecord(index)
+        +printAll()
+        +printDetail(index)
+        +printAvaibles()
+        +stringLLate(linkedList)
+        +setType(value)
+        +updateAvaibles(content)
+    }
+
+    class Read {
+        +str file
+        +str filename
+        +str ext
+        +Content content
+        +readFile()
+    }
+
+    class Write {
+        +str file
+        +str filename
+        +str ext
+        +str content
+        +writeFile()
+    }
+
+    class Menu {
+        +printIntro()
+        +printOpts()
+        +validateOption(opt)
+    }
+
+    LinkedList "1" o-- "*" Node : chains
+    Content "1" *-- "3" LinkedList : manages
+    Content ..> Record : creates
+    Content ..> Availables : tracks
+    Read --> Content : populates
+    Write ..> Content : writes serialized text
+```
+
+| Component | Responsibility |
+|---|---|
+| `main.py` | Orchestrates startup (loads `data/Proyecto1.txt`), runs the interactive menu loop, and coordinates `Read`, `Write`, `Content`, and `Menu`. |
+| `src/LinkedList.py` | Implements `Node` and `LinkedList` with positional insert, positional/value delete, and indexed traversal. |
+| `src/Content.py` | Defines `Content`, `Record`, and `Availables`; manages in-memory lists, regex type detection, `tabulate` formatting, serialization (`stringLLate`), and index diffing (`updateAvaibles`). |
+| `src/Read.py` | Validates `.txt` inputs and loads lines from disk into a `Content` instance. |
+| `src/Write.py` | Validates `.txt` outputs and writes serialized record strings to disk. |
+| `src/Menu.py` | Renders the intro banner and menu table, and validates menu option input via regex. |
+
+## Usage
+
+On launch, `main.py` loads `data/Proyecto1.txt` (11 sample 10-character records) and displays the full table followed by the interactive menu:
+
+| Option | Action |
+|---|---|
+| `1` | Print all records (`Index`, `Value`, `Available`, `Type`, `Len`) |
+| `2` | Prompt for a 0-based index and print that record's detail table |
+| `100` | Append a new record to `data/Proyecto1.txt`, reload, and update `data/Availables.txt` |
+| `101` | Insert a new record at a given 0-based index, rewrite `data/Proyecto1.txt`, and update `data/Availables.txt` |
+| `102` | Delete the record at a given 0-based index, rewrite `data/Proyecto1.txt`, and update `data/Availables.txt` |
+| `200` | Print the in-memory `availables` table (`Index`, `Last Index`, `Value`) populated after a mutation |
+| `201` | Print the index list (currently delegates to the same `printAvaibles()` view as option `200`) |
+
+> **Note:** Option `0` is displayed as *Exit* in the menu, but `Menu.validateOption()` requires `int(opt) > 0`; pressing Enter on an empty prompt (or `Ctrl+C`) exits the loop. Options `200` and `201` require at least one add, insert, or delete during the current session before printing, since `Content.availables` starts empty at launch.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Language | Python 3.6+ |
+| Data structures | Custom singly linked list (`src/LinkedList.py`) |
+| Pattern matching | Python standard library `re` |
+| CLI formatting | [`tabulate`](https://pypi.org/project/tabulate/) (`psql` table format) |
+| Storage | Plain-text `.txt` files (`data/Proyecto1.txt`, `data/Availables.txt`) |
+
+## Getting started
+
+### Prerequisites
+
+- Python 3.6 or newer
+- `pip`
+
+### Install and run
+
+```bash
+git clone https://github.com/benedetto597/Data_Structure_File_Manager.git
+cd Data_Structure_File_Manager
+python -m venv .venv
+source .venv/bin/activate      # Windows (PowerShell): .venv\Scripts\Activate.ps1
+pip install tabulate
+python main.py
+```
+
+`re` is part of the Python standard library, so `tabulate` is the only external package required. Run `python main.py` from the repository root so the relative `data/Proyecto1.txt` and `data/Availables.txt` paths resolve properly.
+
+## Project structure
+
+```text
+Data_Structure_File_Manager/
+├── main.py                # CLI entry point and interactive menu loop
+├── src/
+│   ├── LinkedList.py      # Custom Node and singly LinkedList implementation
+│   ├── Content.py         # Content, Record, Availables, regex typing, and table formatting
+│   ├── Menu.py            # Intro banner, option menu, and input validation
+│   ├── Read.py            # Plain-text (.txt) file reader
+│   └── Write.py           # Plain-text (.txt) file writer
+├── data/
+│   ├── Proyecto1.txt      # Sample line-delimited plain-text records (11 entries)
+│   └── Availables.txt     # Output file updated after add, insert, and delete operations
+└── LICENSE                # MIT License
+```
+
+## Roadmap
+
+- Fix menu option `0` in `Menu.validateOption()` so it exits cleanly instead of being rejected as invalid, and add bounds checks on record indices.
+- Implement fixed-width slot deletion markers, free-space reuse from `Availables.txt` on startup, and file compaction.
+- Separate primary-index lookup (option `201`) from the available-space list (option `200`).
+- Add `pytest` unit tests covering `LinkedList` edge cases, regex type detection, and file persistence.
+
+## License
+
+[MIT](LICENSE) © 2022 Edgar Benedetto
